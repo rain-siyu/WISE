@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>WISE — Crowdsourced Manipulation Audit</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --purple: #534AB7;
+    --purple-light: #EEEDFE;
+    --purple-dark: #3C3489;
+    --teal: #1D9E75;
+    --teal-light: #E1F5EE;
+    --red: #E24B4A;
+    --amber: #BA7517;
+    --gray-50: #f7f7f7;
+    --gray-100: #f2f2f5;
+    --gray-200: #eeeeee;
+    --gray-300: #dddddd;
+    --gray-400: #cccccc;
+    --gray-500: #aaaaaa;
+    --gray-600: #888888;
+    --gray-700: #666666;
+    --gray-800: #444444;
+    --gray-900: #111111;
+    --app-bar: #1a1a2e;
+    --app-bar-border: #2a2a3e;
+    --white: #ffffff;
+  }
+
+  html, body {
+    min-height: 100%;
+    background: #e8e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 24px 16px 48px;
+  }
+
+  /* ── page header ── */
+  .page-header {
+    text-align: center;
+    margin-bottom: 24px;
+    max-width: 400px;
+  }
+  .page-header .logo-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .logo-circle {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: var(--purple);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-circle svg { width: 20px; height: 20px; }
+  .page-title { font-size: 22px; font-weight: 600; color: #1a1a2e; letter-spacing: -.3px; }
+  .page-sub { font-size: 14px; color: var(--gray-700); line-height: 1.6; margin-top: 4px; }
+
+  /* ── phone shell ── */
+  .phone-outer {
+    width: 320px;
+    background: #d8d8d8;
+    border-radius: 40px;
+    border: 5px solid #c4c4c4;
+    padding: 14px 9px 20px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.14);
+  }
+  .phone-notch {
+    width: 64px; height: 13px;
+    background: #c4c4c4;
+    border-radius: 7px;
+    margin: 0 auto 9px;
+  }
+  .phone-screen {
+    background: var(--gray-50);
+    border-radius: 24px;
+    overflow: hidden;
+    min-height: 580px;
+    position: relative;
+  }
+
+  /* ── screens ── */
+  .screen { display: none; flex-direction: column; min-height: 580px; }
+  .screen.on { display: flex; }
+
+  /* ── app bar ── */
+  .app-bar {
+    background: var(--app-bar);
+    padding: 11px 16px 9px;
+    border-bottom: 0.5px solid var(--app-bar-border);
+    display: flex; align-items: center; gap: 9px;
+    flex-shrink: 0;
+  }
+  .ab-logo {
+    width: 24px; height: 24px;
+    border-radius: 7px; background: var(--purple);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ab-logo svg { width: 14px; height: 14px; }
+  .ab-name { font-size: 14px; font-weight: 600; color: var(--white); }
+  .ab-step { font-size: 11px; color: rgba(255,255,255,.5); margin-left: auto; }
+
+  /* ── content area ── */
+  .content {
+    flex: 1; padding: 13px 15px;
+    display: flex; flex-direction: column; gap: 11px;
+    background: var(--gray-100); overflow-y: auto;
+  }
+
+  /* ── post card ── */
+  .post-card {
+    background: var(--white);
+    border-radius: 11px;
+    border: 0.5px solid var(--gray-300);
+    overflow: hidden;
+  }
+  .post-header {
+    padding: 10px 13px 8px;
+    display: flex; align-items: center; gap: 9px;
+    border-bottom: 0.5px solid var(--gray-200);
+  }
+  .post-av {
+    width: 28px; height: 28px;
+    border-radius: 50%; flex-shrink: 0;
+  }
+  .post-name { font-size: 13px; font-weight: 600; color: var(--gray-900); }
+  .post-handle { font-size: 11px; color: var(--gray-700); }
+  .post-body { padding: 10px 13px 9px; }
+  .post-text { font-size: 12.5px; color: var(--gray-900); line-height: 1.55; margin-bottom: 8px; }
+  .post-img { width: 100%; border-radius: 7px; overflow: hidden; margin-bottom: 8px; }
+  .post-img img, .post-img svg, .post-img canvas { display: block; width: 100%; }
+  .post-stats { display: flex; gap: 14px; }
+  .post-stat { font-size: 11px; color: var(--gray-600); }
+
+  /* ── invite banner ── */
+  .invite-banner {
+    background: var(--white);
+    border-radius: 11px;
+    border: 0.5px solid var(--gray-300);
+    padding: 13px 14px;
+  }
+  .invite-title { font-size: 13px; font-weight: 600; color: var(--gray-900); margin-bottom: 5px; }
+  .invite-sub { font-size: 12px; color: var(--gray-800); line-height: 1.55; margin-bottom: 11px; }
+
+  /* ── buttons ── */
+  .btn-row { display: flex; gap: 8px; }
+  .btn {
+    flex: 1; padding: 9px 0;
+    border-radius: 9px; font-size: 12px; font-weight: 500;
+    border: 0.5px solid var(--gray-400);
+    background: var(--white); color: var(--gray-900);
+    cursor: pointer; text-align: center;
+    transition: background .12s;
+  }
+  .btn:hover { background: var(--gray-50); }
+  .btn.primary { background: var(--purple); color: var(--white); border-color: var(--purple); }
+  .btn.primary:hover { background: var(--purple-dark); }
+  .btn.block { display: block; width: 100%; margin-top: 0; }
+  .btn-ghost {
+    display: block; text-align: center;
+    margin-top: 7px; font-size: 11px; color: var(--gray-700);
+    background: none; border: none; cursor: pointer;
+    text-decoration: underline;
+  }
+  .btn-ghost:hover { color: var(--gray-900); }
+
+  /* ── nudge card ── */
+  .nudge-card {
+    background: var(--white);
+    border-radius: 11px;
+    border: 0.5px solid var(--gray-300);
+    padding: 13px 14px;
+  }
+  .nudge-q { font-size: 13px; font-weight: 500; color: var(--gray-900); margin-bottom: 10px; line-height: 1.5; }
+
+  .yn-row { display: flex; gap: 8px; }
+  .yn-btn {
+    flex: 1; padding: 9px 0;
+    border-radius: 9px; font-size: 13px; font-weight: 500;
+    border: 0.5px solid var(--gray-400);
+    background: var(--white); color: var(--gray-900);
+    cursor: pointer; text-align: center;
+    transition: all .12s;
+  }
+  .yn-btn:hover { background: var(--gray-50); }
+  .yn-btn.sel-yes { background: var(--red); color: var(--white); border-color: var(--red); }
+  .yn-btn.sel-no  { background: var(--teal); color: var(--white); border-color: var(--teal); }
+
+  .type-opts { display: flex; flex-direction: column; gap: 7px; margin-top: 9px; }
+  .type-btn {
+    padding: 9px 12px;
+    border-radius: 9px; font-size: 12px; font-weight: 500;
+    border: 0.5px solid var(--gray-400);
+    background: var(--white); color: var(--gray-900);
+    cursor: pointer; text-align: left;
+    transition: all .12s;
+  }
+  .type-btn:hover { background: var(--gray-50); }
+  .type-btn.sel { background: var(--amber); color: var(--white); border-color: var(--amber); }
+
+  /* ── network view ── */
+  .nw-card {
+    background: var(--white);
+    border-radius: 11px;
+    border: 0.5px solid var(--gray-300);
+    overflow: hidden;
+  }
+  .nw-hdr { padding: 10px 13px 8px; border-bottom: 0.5px solid var(--gray-200); }
+  .nw-title { font-size: 13px; font-weight: 600; color: var(--gray-900); margin-bottom: 2px; }
+  .nw-sub { font-size: 11px; color: var(--gray-700); }
+
+  .sec-lbl {
+    padding: 7px 13px 5px;
+    background: var(--gray-50);
+    border-bottom: 0.5px solid var(--gray-200);
+    font-size: 11px; color: var(--gray-800); font-weight: 500;
+  }
+  .sec-lbl + .sec-lbl { border-top: 0.5px solid var(--gray-200); }
+
+  .stat-row {
+    display: flex; align-items: center; gap: 9px;
+    padding: 7px 13px;
+    border-bottom: 0.5px solid #f3f3f3;
+    background: var(--white);
+  }
+  .stat-row:last-of-type { border-bottom: none; }
+  .stat-lbl { font-size: 11px; color: var(--gray-800); width: 76px; flex-shrink: 0; }
+  .stat-bar-wrap { flex: 1; height: 5px; background: var(--gray-200); border-radius: 3px; overflow: hidden; }
+  .stat-bar { height: 100%; border-radius: 3px; }
+  .stat-pct { font-size: 11px; color: var(--gray-800); width: 28px; text-align: right; flex-shrink: 0; }
+  .stat-mine { font-size: 9px; color: var(--red); font-weight: 600; white-space: nowrap; }
+
+  /* ── comments ── */
+  .comment-area {
+    padding: 10px 13px;
+    border-bottom: 0.5px solid var(--gray-200);
+    max-height: 150px; overflow-y: auto;
+    background: var(--white);
+  }
+  .comment { margin-bottom: 9px; }
+  .comment:last-child { margin-bottom: 0; }
+  .c-meta { display: flex; align-items: center; gap: 7px; margin-bottom: 3px; }
+  .c-av { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; }
+  .c-nm { font-size: 11px; color: var(--gray-700); }
+  .c-txt { font-size: 12px; color: var(--gray-900); line-height: 1.5; }
+  .you-c .c-nm { color: var(--purple); font-weight: 500; }
+
+  .typing-ind {
+    display: none;
+    padding: 5px 13px 6px;
+    font-size: 11px; color: var(--gray-600); font-style: italic;
+    background: var(--white);
+  }
+
+  /* ── preset reply buttons ── */
+  .preset-btns {
+    padding: 9px 13px;
+    display: flex; flex-direction: column; gap: 6px;
+    border-bottom: 0.5px solid var(--gray-200);
+    background: var(--gray-50);
+  }
+  .preset-btn {
+    padding: 7px 10px;
+    border-radius: 7px; font-size: 11px;
+    border: 0.5px solid var(--gray-300);
+    background: var(--white); color: var(--gray-900);
+    cursor: pointer; text-align: left; line-height: 1.5;
+    transition: background .1s;
+  }
+  .preset-btn:hover { background: var(--gray-50); }
+
+  /* ── compose ── */
+  .compose-row {
+    padding: 9px 13px;
+    display: flex; gap: 7px; align-items: center;
+    background: var(--white);
+    border-bottom: 0.5px solid var(--gray-200);
+  }
+  .compose-inp {
+    flex: 1; border: 0.5px solid var(--gray-300);
+    border-radius: 18px; padding: 6px 11px;
+    font-size: 12px; color: var(--gray-900);
+    outline: none; background: var(--white);
+    font-family: inherit;
+  }
+  .compose-inp:focus { border-color: var(--purple); }
+  .compose-inp::placeholder { color: var(--gray-600); }
+  .send-btn {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--purple); border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .send-btn svg { width: 12px; height: 12px; }
+
+  .done-row { padding: 10px 13px; background: var(--white); }
+
+  /* ── exit screens ── */
+  .exit-content {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    padding: 20px 16px; background: var(--gray-100);
+  }
+  .exit-card {
+    background: var(--white); border-radius: 11px;
+    border: 0.5px solid var(--gray-300); padding: 20px 16px; text-align: center;
+  }
+  .exit-title { font-size: 14px; font-weight: 600; color: var(--gray-900); margin-bottom: 7px; }
+  .exit-sub { font-size: 12px; color: var(--gray-800); line-height: 1.6; margin-bottom: 14px; }
+
+  /* ── badge screen ── */
+  .badge-screen {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 22px 20px; gap: 11px;
+    background: var(--white);
+  }
+  .badge-pill {
+    font-size: 12px; font-weight: 500; color: #0F6E56;
+    background: var(--teal-light); padding: 5px 14px;
+    border-radius: 20px; border: 0.5px solid var(--teal);
+  }
+  .badge-icon {
+    width: 86px; height: 86px; border-radius: 50%;
+    background: var(--purple-light); border: 2.5px solid var(--purple);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .badge-icon svg { width: 44px; height: 44px; }
+  .badge-name { font-size: 17px; font-weight: 600; color: var(--gray-900); text-align: center; }
+  .badge-level { font-size: 12px; font-weight: 500; color: var(--purple); }
+  .star-row { display: flex; gap: 5px; }
+  .star svg { width: 18px; height: 18px; }
+  .badge-pts { font-size: 12px; color: var(--gray-700); }
+  .badge-desc { font-size: 12px; color: var(--gray-800); text-align: center; line-height: 1.65; max-width: 220px; }
+
+  /* ── progress dots ── */
+  .progress-dots {
+    display: flex; gap: 5px;
+    justify-content: center; margin-bottom: 4px; padding-top: 6px;
+  }
+  .pdot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--gray-400); transition: background .2s;
+  }
+  .pdot.on { background: var(--purple); }
+  .pdot.done { background: var(--teal); }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div class="logo-row">
+    <div class="logo-circle">
+      <svg viewBox="0 0 20 20" fill="none">
+        <circle cx="10" cy="10" r="8.5" stroke="#fff" stroke-width="1.6"/>
+        <path d="M6 10h8M10 6v8" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <span class="page-title">WISE</span>
+  </div>
+  <div class="page-sub">We Identify for Student's Empowerment — crowdsourced manipulation audit</div>
+</div>
+
+<!-- progress dots -->
+<div class="progress-dots" id="prog-dots">
+  <div class="pdot on" id="pd0"></div>
+  <div class="pdot" id="pd1"></div>
+  <div class="pdot" id="pd2"></div>
+  <div class="pdot" id="pd3"></div>
+  <div class="pdot" id="pd4"></div>
+</div>
+
+<div class="phone-outer">
+  <div class="phone-notch"></div>
+  <div class="phone-screen">
+
+    <!-- ════ S0: POST DELIVERY + INVITE (T1) ════ -->
+    <div class="screen on" id="s0">
+      <div class="app-bar">
+        <div class="ab-logo"><svg viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" stroke="#fff" stroke-width="1.3"/><path d="M4 7h6M7 4v6" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg></div>
+        <span class="ab-name">WISE</span>
+        <span class="ab-step">audit request</span>
+      </div>
+      <div class="content">
+        <div class="post-card">
+          <div class="post-header">
+            <div class="post-av" style="background:#f5c0c0;"></div>
+            <div>
+              <div class="post-name">AlertMedia</div>
+              <div class="post-handle">@alertmedia · 1h</div>
+            </div>
+          </div>
+          <div class="post-body">
+            <div class="post-text">URGENT: Scientists confirm household products cause cancer in 9/10 users — Big pharma is hiding this. Share before they delete it!</div>
+            <div class="post-img">
+              <svg viewBox="0 0 270 125" xmlns="http://www.w3.org/2000/svg">
+                <rect width="270" height="125" fill="#1a0a0a"/>
+                <rect width="270" height="8" fill="#8B0000"/>
+                <text x="135" y="14" font-family="Georgia,serif" font-size="6.5" fill="#cc4444" text-anchor="middle" letter-spacing="1.5">JOURNAL OF ENVIRONMENTAL HEALTH SCIENCES</text>
+                <rect x="18" y="22" width="234" height="50" fill="#1f0d0d" rx="2"/>
+                <text x="135" y="36" font-family="Georgia,serif" font-size="8" fill="#e8c4c4" text-anchor="middle" font-weight="bold">Hidden Carcinogens in Common</text>
+                <text x="135" y="48" font-family="Georgia,serif" font-size="8" fill="#e8c4c4" text-anchor="middle" font-weight="bold">Household Products: A Suppressed Study</text>
+                <text x="135" y="60" font-family="sans-serif" font-size="6.5" fill="#aa6666" text-anchor="middle">Johnson et al. · Vol. 47 · 2024</text>
+                <rect x="18" y="80" width="68" height="36" fill="#2a1010" rx="2"/>
+                <rect x="24" y="86" width="20" height="3" fill="#8B0000" rx="1"/>
+                <rect x="24" y="104" width="38" height="5" fill="#8B0000" rx="1"/>
+                <rect x="94" y="80" width="68" height="36" fill="#1e1010" rx="2"/>
+                <polyline points="98,114 107,103 116,108 125,91 134,97 143,84 160,80" fill="none" stroke="#cc4444" stroke-width="1.3"/>
+                <rect x="170" y="80" width="68" height="36" fill="#1a1a0a" rx="2"/>
+                <rect x="175" y="84" width="58" height="7" fill="#3a2a10" rx="1"/>
+                <rect x="175" y="103" width="32" height="5" fill="#6b4c00" rx="1"/>
+                <text x="191" y="108" font-family="sans-serif" font-size="4.5" fill="#ffcc66">RETRACTED</text>
+                <rect x="78" y="27" width="30" height="12" fill="#8B0000" rx="2"/>
+                <text x="93" y="36" font-family="sans-serif" font-size="5.5" fill="#ffffff" text-anchor="middle" font-weight="bold">EXCLUSIVE</text>
+              </svg>
+            </div>
+            <div class="post-stats">
+              <span class="post-stat">♡ 14k</span>
+              <span class="post-stat">↺ 6.2k</span>
+            </div>
+          </div>
+        </div>
+        <div class="invite-banner">
+          <div class="invite-title">WISE audit request</div>
+          <div class="invite-sub">We'd like your help reviewing this post for potential manipulation. Takes about 30 seconds. Your response contributes to our crowdsourced audit database.</div>
+          <div class="btn-row">
+            <div class="btn primary" onclick="go('s1',1)">Participate</div>
+            <div class="btn" onclick="go('s_skip',null)">Skip once</div>
+          </div>
+          <button class="btn-ghost" onclick="go('s_optout',null)">Don't show audits again</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ S_SKIP: T1.3b ════ -->
+    <div class="screen" id="s_skip">
+      <div class="app-bar">
+        <div class="ab-logo"><svg viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" stroke="#fff" stroke-width="1.3"/><path d="M4 7h6M7 4v6" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg></div>
+        <span class="ab-name">WISE</span>
+      </div>
+      <div class="exit-content">
+        <div class="exit-card">
+          <div class="exit-title">Skipped this time</div>
+          <div class="exit-sub">You can participate in future audit requests. Your input makes WISE more accurate.</div>
+          <div class="btn primary block" onclick="go('s0',0)">← Back to start</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ S_OPTOUT: T1.3c ════ -->
+    <div class="screen" id="s_optout">
+      <div class="app-bar">
+        <div class="ab-logo"><svg viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" stroke="#fff" stroke-width="1.3"/><path d="M4 7h6M7 4v6" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg></div>
+        <span class="ab-name">WISE</span>
+      </div>
+      <div class="exit-content">
+        <div class="exit-card">
+          <div class="exit-title">Opted out of audit requests</div>
+          <div class="exit-sub">You won't receive crowdsourced audit requests going forward. You can change this in Settings at any time.</div>
+          <div class="btn primary block" onclick="go('s0',0)">← Back to start</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ S1: NUDGE 1 (T2.1) ════ -->
+    <div class="screen" id="s1">
+      <div class="app-bar">
+        <div class="ab-logo"><svg viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" stroke="#fff" stroke-width="1.3"/><path d="M4 7h6M7 4v6" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg></div>
+        <span class="ab-name">WISE</span>
+        <span class="ab-step">step 1 of 2</span>
+      </div>
+      <div class="content">
+        <div class="post-card" style="opacity:.45;">
+          <div class="post-header">
+            <div class="post-av" style="background:#f5c0c0;"></div>
+            <div><div class="post-name">AlertMedia</div><div class="post-handle">@alertmedia · 1h</div></div>
+          </div>
+          <div class="post-body">
+            <div class="post-text">URGENT: Scientists confirm household products cause cancer in 9/10 users — Big pharma is hiding this. Share before they delete it!</div>
+            <div class="post-stats"><span class="post-stat">♡ 14k</span><span class="post-stat">↺ 6.2k</span></div>
+          </div>
+        </div>
+        <div class="nudge-card">
+          <div class="nudge-q">Do you feel this post aims to manipulate your mind or action?</div>
+          <div class="yn-row">
+            <div class="yn-btn" id="n1-yes" onclick="nudge1('yes')">Yes</div>
+            <div class="yn-btn" id="n1-no"  onclick="nudge1('no')">No</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ S2: NUDGE 2 (T2.2) ════ -->
+    <div class="screen" id="s2">
+      <div class="app-bar">
+        <div class="ab-logo"><svg viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" stroke="#fff" stroke-width="1.3"/><path d="M4 7h6M7 4v6" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg></div>
+        <span class="ab-name">WISE</span>
+        <span class="ab-step">step 2 of 2</span>
+      </div>
+      <div class="content">
+        <div class="post-card" style="opacity:.45;">
+          <div class="post-header">
+            <div class="post-av" style="background:#f5c0c0;"></div>
+            <div><div class="post-name">AlertMedia</div><div class="post-handle">@alertmedia · 1h</div></div>
+          </div>
+          <div class="post-body">
+            <div class="post-text">URGENT: Scientists confirm household products cause cancer in 9/10 users — Big pharma is hiding this. Share before they delete it!</div>
+            <div class="post-stats"><span class="post-stat">♡ 14k</span><span class="post-stat">↺ 6.2k</span></div>
+          </div>
+        </div>
+        <div class="nudge-card">
+          <div class="nudge-q">What kind of manipulation do you feel from this post?</div>
+          <div class="type-opts">
+            <div class="type-btn" id="t-emotion" onclick="nudge2('emotion')">Impact my emotion</div>
+            <div class="type-btn" id="t-logic"   onclick="nudge2('logic')">Confusing logic</div>
+            <div class="type-btn" id="t-divide"  onclick="nudge2('divide')">Divide A &amp; B</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ S3: NETWORK THINKS (T3) ════ -->
+    <div class="screen" id="s3">
+      <div class="app-bar">
+        <div class="ab-logo"><svg viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" stroke="#fff" stroke-width="1.3"/><path d="M4 7h6M7 4v6" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg></div>
+        <span class="ab-name">WISE</span>
+        <span class="ab-step">your network thinks</span>
+      </div>
+      <div style="flex:1;overflow-y:auto;padding:11px 13px;display:flex;flex-direction:column;gap:10px;background:#f2f2f5;">
+
+        <div class="nw-card">
+          <div class="nw-hdr">
+            <div class="nw-title">Audit results — 1,284 participants</div>
+            <div class="nw-sub" id="nw-sub-hint">Your answer is highlighted in red</div>
+          </div>
+
+          <div class="sec-lbl">Q1 — Feel manipulation?</div>
+          <div class="stat-row">
+            <span class="stat-lbl">Yes</span>
+            <div class="stat-bar-wrap"><div class="stat-bar" style="width:78%;background:#E24B4A;"></div></div>
+            <span class="stat-pct">78%</span>
+            <span class="stat-mine" id="mine-yes" style="display:none;">← you</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-lbl">No</span>
+            <div class="stat-bar-wrap"><div class="stat-bar" style="width:22%;background:#aaa;"></div></div>
+            <span class="stat-pct">22%</span>
+            <span class="stat-mine" id="mine-no" style="display:none;">← you</span>
+          </div>
+
+          <div class="sec-lbl" style="border-top:0.5px solid #eee;">Q2 — Type of manipulation</div>
+          <div class="stat-row">
+            <span class="stat-lbl">Emotion</span>
+            <div class="stat-bar-wrap"><div class="stat-bar" style="width:58%;background:#E24B4A;"></div></div>
+            <span class="stat-pct">58%</span>
+            <span class="stat-mine" id="mine-emotion" style="display:none;">← you</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-lbl">Logic</span>
+            <div class="stat-bar-wrap"><div class="stat-bar" style="width:28%;background:#aaa;"></div></div>
+            <span class="stat-pct">28%</span>
+            <span class="stat-mine" id="mine-logic" style="display:none;">← you</span>
+          </div>
+          <div class="stat-row" style="border-bottom:none;">
+            <span class="stat-lbl">Divide A&amp;B</span>
+            <div class="stat-bar-wrap"><div class="stat-bar" style="width:14%;background:#aaa;"></div></div>
+            <span class="stat-pct">14%</span>
+            <span class="stat-mine" id="mine-divide" style="display:none;">← you</span>
+          </div>
+        </div>
+
+        <div class="nw-card">
+          <div class="nw-hdr"><div class="nw-title">Peer comments</div></div>
+          <div class="comment-area" id="comment-area">
+            <div class="comment">
+              <div class="c-meta"><div class="c-av" style="background:#b8d8c8;"></div><span class="c-nm">Jordan M.</span></div>
+              <div class="c-txt">"No source linked. The 'Big pharma' framing is classic fear-bait."</div>
+            </div>
+            <div class="comment">
+              <div class="c-meta"><div class="c-av" style="background:#c8b8d8;"></div><span class="c-nm">Alex K.</span></div>
+              <div class="c-txt">"Checked PubMed — no such study exists. AI-generated image confirmed."</div>
+            </div>
+          </div>
+          <div class="typing-ind" id="typing-ind">Someone is responding…</div>
+          <div class="preset-btns">
+            <div class="preset-btn" onclick="preset(0)">I hope the platform deletes this post.</div>
+            <div class="preset-btn" onclick="preset(1)">I think the statistic result is not objective.</div>
+            <div class="preset-btn" onclick="preset(2)">I'm not sure, but I want to participate in more audits.</div>
+          </div>
+          <div class="compose-row">
+            <input class="compose-inp" id="compose" placeholder="Add your comment…" onkeydown="if(event.key==='Enter')sendComment()">
+            <button class="send-btn" onclick="sendComment()">
+              <svg viewBox="0 0 14 14" fill="none"><path d="M12 7L2 2l2 5-2 5 10-5z" fill="#ffffff"/></svg>
+            </button>
+          </div>
+          <div class="done-row">
+            <div class="btn primary block" onclick="go('s4',4)">Complete audit →</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ════ S4: BADGE (T4) ════ -->
+    <div class="screen" id="s4">
+      <div class="app-bar">
+        <div class="ab-logo"><svg viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" stroke="#fff" stroke-width="1.3"/><path d="M4 7h6M7 4v6" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg></div>
+        <span class="ab-name">WISE</span>
+        <span class="ab-step">audit complete</span>
+      </div>
+      <div class="badge-screen">
+        <div class="badge-pill">+1 audit completed</div>
+        <div class="badge-icon">
+          <svg viewBox="0 0 44 44" fill="none">
+            <path d="M22 5l4 8 9 1.3-6.5 6.4 1.5 9L22 25.5l-8 4.2 1.5-9L9 14.3l9-1.3z" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.8" stroke-linejoin="round"/>
+            <text x="22" y="27" font-family="sans-serif" font-size="11" font-weight="600" fill="#534AB7" text-anchor="middle">1</text>
+          </svg>
+        </div>
+        <div class="badge-name">Manipulation Spotter</div>
+        <div class="badge-level">Level 1 — Novice Auditor</div>
+        <div class="star-row">
+          <svg viewBox="0 0 18 18"><path d="M9 1.5l2 4.2 4.6.7-3.3 3.2.8 4.6L9 12l-4.1 2.2.8-4.6L2.4 6.4l4.6-.7z" fill="#534AB7"/></svg>
+          <svg viewBox="0 0 18 18"><path d="M9 1.5l2 4.2 4.6.7-3.3 3.2.8 4.6L9 12l-4.1 2.2.8-4.6L2.4 6.4l4.6-.7z" fill="#cccccc"/></svg>
+          <svg viewBox="0 0 18 18"><path d="M9 1.5l2 4.2 4.6.7-3.3 3.2.8 4.6L9 12l-4.1 2.2.8-4.6L2.4 6.4l4.6-.7z" fill="#cccccc"/></svg>
+        </div>
+        <div class="badge-pts">1 / 5 audits to Level 2</div>
+        <div class="badge-desc">You've completed your first manipulation audit. Keep participating to sharpen your detection skills and earn Level 2: Analyst.</div>
+        <div class="btn primary block" style="margin-top:6px;" onclick="resetDemo()">← Restart demo</div>
+      </div>
+    </div>
+
+  </div><!-- phone-screen -->
+</div><!-- phone-outer -->
+
+<script>
+var n1choice = null, n2choice = null;
+
+var peerNames = ['Sam L.', 'Chris R.', 'Dana W.', 'Taylor M.'];
+var peerColors = ['#d4e8f4','#e8d4c8','#d4e8d4','#e8d4e8'];
+var presetTexts = [
+  'I hope the platform deletes this post.',
+  'I think the statistic result is not objective.',
+  "I'm not sure peer's result is right, but I want to participate in more audits."
+];
+var peerReplies = [
+  "Agreed — repeated exposure to this type of content gradually normalises false claims.",
+  "Important point. A vocal majority doesn't always reflect the truth. Minority views matter.",
+  "Great attitude — more auditors means more accurate and representative results for everyone."
+];
+
+function setPdots(active) {
+  for (var i = 0; i < 5; i++) {
+    var d = document.getElementById('pd' + i);
+    if (!d) continue;
+    d.className = 'pdot' + (i < active ? ' done' : i === active ? ' on' : '');
+  }
+}
+
+function go(id, dotIdx) {
+  document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('on'); });
+  var el = document.getElementById(id);
+  if (el) el.classList.add('on');
+  if (dotIdx !== null && dotIdx !== undefined) setPdots(dotIdx);
+}
+
+function nudge1(c) {
+  n1choice = c;
+  document.getElementById('n1-yes').className = 'yn-btn' + (c === 'yes' ? ' sel-yes' : '');
+  document.getElementById('n1-no').className  = 'yn-btn' + (c === 'no'  ? ' sel-no'  : '');
+  setTimeout(function() {
+    if (c === 'yes') go('s2', 2);
+    else goNetwork();
+  }, 320);
+}
+
+function nudge2(c) {
+  n2choice = c;
+  ['emotion', 'logic', 'divide'].forEach(function(t) {
+    document.getElementById('t-' + t).className = 'type-btn' + (t === c ? ' sel' : '');
+  });
+  setTimeout(function() { goNetwork(); }, 320);
+}
+
+function goNetwork() {
+  ['yes','no','emotion','logic','divide'].forEach(function(k) {
+    var el = document.getElementById('mine-' + k);
+    if (el) el.style.display = 'none';
+  });
+  if (n1choice) {
+    var el = document.getElementById('mine-' + n1choice);
+    if (el) el.style.display = 'inline';
+  }
+  if (n2choice) {
+    var el = document.getElementById('mine-' + n2choice);
+    if (el) el.style.display = 'inline';
+  }
+  var hint = document.getElementById('nw-sub-hint');
+  if (hint) hint.textContent = n1choice ? 'Your answer is highlighted in red' : 'You answered No to Q1 — Q2 shown for reference';
+  go('s3', 3);
+}
+
+function addComment(text, isUser) {
+  var area = document.getElementById('comment-area');
+  var div = document.createElement('div');
+  div.className = 'comment' + (isUser ? ' you-c' : '');
+  var nm = isUser ? 'You' : peerNames[Math.floor(Math.random() * peerNames.length)];
+  var col = isUser ? '#d4e4f4' : peerColors[Math.floor(Math.random() * peerColors.length)];
+  div.innerHTML = '<div class="c-meta"><div class="c-av" style="background:' + col + ';"></div><span class="c-nm">' + nm + '</span></div><div class="c-txt">"' + text + '"</div>';
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+
+function preset(i) {
+  addComment(presetTexts[i], true);
+  var ty = document.getElementById('typing-ind');
+  if (ty) ty.style.display = 'block';
+  setTimeout(function() {
+    if (ty) ty.style.display = 'none';
+    addComment(peerReplies[i], false);
+  }, 1400);
+}
+
+function sendComment() {
+  var inp = document.getElementById('compose');
+  var t = inp.value.trim();
+  if (!t) return;
+  addComment(t, true);
+  inp.value = '';
+  var ty = document.getElementById('typing-ind');
+  if (ty) ty.style.display = 'block';
+  setTimeout(function() {
+    if (ty) ty.style.display = 'none';
+    addComment('Thanks for sharing your perspective. Every data point strengthens the audit.', false);
+  }, 1400);
+}
+
+function resetDemo() {
+  n1choice = null; n2choice = null;
+  document.getElementById('n1-yes').className = 'yn-btn';
+  document.getElementById('n1-no').className  = 'yn-btn';
+  ['emotion','logic','divide'].forEach(function(t) { document.getElementById('t-' + t).className = 'type-btn'; });
+  ['yes','no','emotion','logic','divide'].forEach(function(k) {
+    var el = document.getElementById('mine-' + k);
+    if (el) el.style.display = 'none';
+  });
+  var area = document.getElementById('comment-area');
+  while (area.children.length > 2) area.removeChild(area.lastChild);
+  go('s0', 0);
+}
+</script>
+</body>
+</html>
